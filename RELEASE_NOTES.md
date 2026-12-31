@@ -1,5 +1,5 @@
 ## Improvements
-- Address pill editing, page layout width, and status-bar spacing refined.
+- Address pill positioning while typing refined.
 
 ## Bug fixes
 - Various bug fixes and stability improvements.

@@ -15,8 +15,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
@@ -181,7 +185,15 @@ private fun BrowserScreen(startUrl: String) {
             loading = progress in 1..99,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
+                // Pill rides above the keyboard while editing (Safari
+                // behaviour). Union of IME + navigation bars: whichever
+                // is taller wins, so no double-padding when the keyboard
+                // (which already spans the nav-bar area) is up, and the
+                // animated IME inset carries the pill smoothly both ways.
+                // Status-bar padding lives on the page container only.
+                .windowInsetsPadding(
+                    WindowInsets.navigationBars.union(WindowInsets.ime)
+                )
                 .padding(horizontal = 16.dp, vertical = 10.dp),
         )
     }
