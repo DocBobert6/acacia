@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original compass glyph: white ring + needle on system blue.
+     Placeholder until the final name/icon round. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M54,22 a32,32 0 1,0 0.1,0 Z"
+        android:strokeWidth="5"
+        android:strokeColor="#FFFFFF"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M68,40 L58,58 L40,68 L50,50 Z"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M54,50 a4,4 0 1,0 0.1,0 Z"
+        android:fillColor="#0088FF" />
+</vector>
