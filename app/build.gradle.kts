@@ -16,8 +16,8 @@ android {
         // wpeview declares minSdk 31.
         minSdk = 31
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.1.0-alpha.5"
+        versionCode = 6
+        versionName = "0.1.0-alpha.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
@@ -118,6 +118,12 @@ dependencies {
     // engine release and verifies its SHA-256 before building; the AAR
     // is never committed.
     implementation(files("libs/wpeview.aar"))
+    // libWPEWebKit-2.0.so links libopenxr_loader.so, which the engine
+    // AAR does not ship; upstream wpe-android expects every consumer
+    // app to supply the Khronos loader (its minibrowser/mediaplayer/
+    // webdriver all do). Without it the app dies at launch with
+    // UnsatisfiedLinkError (alpha.5). Version matches upstream's pin.
+    runtimeOnly(libs.openxr.loader)
     implementation(libs.androidx.annotation)
 
     testImplementation(libs.junit)
