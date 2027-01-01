@@ -2,9 +2,7 @@ package app.acacia
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Rect
 import android.os.Bundle
-import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -63,15 +61,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import org.wpewebkit.wpeview.WPEChromeClient
-import org.wpewebkit.wpeview.WPEView
-import org.wpewebkit.wpeview.WPEViewClient
+import org.wpewebkit.wpeview.WebChromeClient
+import org.wpewebkit.wpeview.WebView
+import org.wpewebkit.wpeview.WebViewClient
 
 /**
- * Build 1 — engine proof. One WPE page, floating Otto-frost address pill,
- * back/forward/reload. Tabs, blocking, player and the rest arrive per
- * BUILD-PLAN.md; nothing here assumes fork APIs (Maven wpeview 0.3.3,
- * WPE WebKit 2.50.6, old WPEView API surface).
+ * Build 2 — source-built engine. One WPE page, floating Otto-frost
+ * address pill, back/forward/reload. The engine is our fork build
+ * (DocBobert6/wpe-android-acacia, WPE WebKit 2.55.2.4, new
+ * WebView/WebPage/WebContext API), replacing the Maven 0.3.3 proof.
+ * Tabs, blocking, player and the rest arrive per BUILD-PLAN.md.
  */
 class MainActivity : ComponentActivity() {
 
@@ -90,57 +89,9 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** Single-page holder for Build 1; replaced by the tab model in Build 3. */
+/** Single-page holder; replaced by the tab model in Build 3. */
 object EngineHolder {
-    var view: AcaciaWPEView? = null
-}
-
-/**
- * WPEView with the shell-side input fixes for the old Maven engine
- * (0.3.3 / WPE 2.50.6; upstream fixed the autofocus keyboard in 2.54,
- * which the Build 2 fork brings):
- *
- * 1. No keyboard at launch. The engine shows the IME whenever a page
- *    element gains focus, including programmatic autofocus (Wikipedia's
- *    portal search box), via onInputMethodContextIn -> requestFocus ->
- *    showSoftInput. Denying focus until the user has actually touched
- *    the page stops that chain; a real tap on a page field sets the
- *    flag first (dispatchTouchEvent runs before the focus change), so
- *    tap-to-type still raises the keyboard. Reset on each navigation
- *    so an autofocus field on the next page stays quiet too.
- *
- * 2. Touch-cancel forwarding. The engine's PageSurfaceView only
- *    forwards DOWN/MOVE/UP and drops ACTION_CANCEL, so a cancelled
- *    gesture (keyboard-dismiss swipe, system gesture) leaves the
- *    engine's touch sequence dangling and later touches/scrolls die.
- *    Translate CANCEL to UP so the sequence always terminates.
- */
-class AcaciaWPEView(context: Context) : WPEView(context) {
-
-    /** True once the user has touched the page since the last load. */
-    var userTouchedPage: Boolean = false
-
-    override fun requestFocus(direction: Int, previouslyFocusedRect: Rect?): Boolean {
-        if (!userTouchedPage) return false
-        return super.requestFocus(direction, previouslyFocusedRect)
-    }
-
-    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        when (ev.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                userTouchedPage = true
-                if (!hasFocus()) requestFocus()
-            }
-            MotionEvent.ACTION_CANCEL -> {
-                val up = MotionEvent.obtain(ev)
-                up.action = MotionEvent.ACTION_UP
-                val handled = super.dispatchTouchEvent(up)
-                up.recycle()
-                return handled
-            }
-        }
-        return super.dispatchTouchEvent(ev)
-    }
+    var view: WebView? = null
 }
 
 @Composable
@@ -168,35 +119,27 @@ private fun BrowserScreen(startUrl: String) {
                 modifier = Modifier.fillMaxSize().statusBarsPadding(),
                 factory = { context ->
                     try {
-                        AcaciaWPEView(context).also { view ->
+                        WebView(context).also { view ->
                             EngineHolder.view = view
-                            view.setWPEViewClient(object : WPEViewClient() {
-                                override fun onPageStarted(v: WPEView, url: String) {
-                                    // New page: programmatic focus must not
-                                    // raise the keyboard (see AcaciaWPEView).
-                                    view.userTouchedPage = false
+                            // Honor the page's viewport meta (device-width
+                            // layout), as Android WebView does with the
+                            // same setting. The alpha.4 in-page viewport
+                            // shim is gone; the fork engine exposes the
+                            // real setting.
+                            view.settings.useWideViewPort = true
+                            view.setWebViewClient(object : WebViewClient() {
+                                override fun onPageStarted(v: WebView, url: String) {
                                     currentUrl = url
                                 }
 
-                                override fun onPageFinished(v: WPEView, url: String) {
-                                    // Old-API ceiling: WPESettings exposes no
-                                    // meta-viewport switch, and WPE lays out
-                                    // at desktop width ignoring the page's
-                                    // viewport meta. Interim shell fix until
-                                    // the Build 2 fork exposes the setting:
-                                    // set a device-width viewport in-page.
-                                    v.evaluateJavascript(
-                                        if (view.userTouchedPage) VIEWPORT_JS
-                                        else VIEWPORT_AND_BLUR_JS,
-                                        null,
-                                    )
+                                override fun onPageFinished(v: WebView, url: String) {
                                     currentUrl = url
                                     canGoBack = v.canGoBack()
                                     canGoForward = v.canGoForward()
                                 }
                             })
-                            view.setWPEChromeClient(object : WPEChromeClient {
-                                override fun onProgressChanged(v: WPEView, p: Int) {
+                            view.setWebChromeClient(object : WebChromeClient() {
+                                override fun onProgressChanged(v: WebView, p: Int) {
                                     progress = p
                                     canGoBack = v.canGoBack()
                                     canGoForward = v.canGoForward()
@@ -392,22 +335,3 @@ private fun PillButton(
         Text(text = glyph, color = palette.systemBlue, fontSize = 22.sp)
     }
 }
-
-/** Interim device-width viewport (see onPageFinished). Idempotent. */
-private const val VIEWPORT_JS =
-    "(function(){var m=document.querySelector('meta[name=viewport]');" +
-        "if(!m){m=document.createElement('meta');m.name='viewport';" +
-        "document.head.appendChild(m);}" +
-        "m.content='width=device-width, initial-scale=1';})()"
-
-/**
- * Viewport shim plus autofocus release. If the page focused an editable
- * element by itself (autofocus), blur it: the keyboard stays down, and
- * a later real tap on that field is a genuine focus change, which is
- * what makes the engine raise the keyboard then. Only run when the
- * user has not touched the page yet, so real typing focus is kept.
- */
-private const val VIEWPORT_AND_BLUR_JS =
-    VIEWPORT_JS + ";" +
-        "(function(){var a=document.activeElement;" +
-        "if(a&&a!==document.body&&a.blur)a.blur();})()"

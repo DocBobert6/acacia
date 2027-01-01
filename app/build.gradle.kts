@@ -13,11 +13,11 @@ android {
 
     defaultConfig {
         applicationId = "app.acacia"
-        // wpeview 0.3.3 declares minSdk 31.
+        // wpeview declares minSdk 31.
         minSdk = 31
         targetSdk = 37
-        versionCode = 4
-        versionName = "0.1.0-alpha.4"
+        versionCode = 5
+        versionName = "0.1.0-alpha.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
@@ -113,9 +113,12 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
     implementation(libs.kotlinx.coroutines.android)
-    // Build 1 engine proof: published WPE Android (WPE WebKit 2.50.6).
-    // Build 2 replaces this with our source-built fork tracking current WPE.
-    implementation(libs.wpeview)
+    // Build 2 engine: source-built fork (DocBobert6/wpe-android-acacia,
+    // WPE WebKit 2.55.2.4, arm64). CI downloads the AAR from the fork's
+    // engine release and verifies its SHA-256 before building; the AAR
+    // is never committed.
+    implementation(files("libs/wpeview.aar"))
+    implementation(libs.androidx.annotation)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

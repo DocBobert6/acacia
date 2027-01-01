@@ -34,6 +34,16 @@ jobs:
         with:
           gradle-version: "9.9.4"
 
+      - name: Fetch source-built engine AAR (fork release, SHA-256 pinned)
+        env:
+          ENGINE_AAR_URL: https://github.com/DocBobert6/wpe-android-acacia/releases/download/engine-2.55.2.4-acacia.1/wpeview-2.55.2.4-acacia.aar
+          ENGINE_AAR_SHA256: 4fceb0be61c1848d7ee1f3873a9a1f99155e8fdd1d59196601b66c20338dec55
+        run: |
+          mkdir -p app/libs
+          curl -fL --retry 3 -o app/libs/wpeview.aar "$ENGINE_AAR_URL"
+          echo "$ENGINE_AAR_SHA256  app/libs/wpeview.aar" | sha256sum -c -
+          ls -lh app/libs/wpeview.aar
+
       - name: Run unit tests (incl. Robolectric startup gate)
         run: gradle testDebugUnitTest --no-daemon --stacktrace
 
